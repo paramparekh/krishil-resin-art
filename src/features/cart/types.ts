@@ -1,24 +1,15 @@
 export type PricingMode = "fixed" | "quote";
 
-export interface CustomizationSnapshot {
-  templateId: string;
-  templateVersion?: string;
-  productType: string;
-  selections: Record<string, unknown>;
-  previewUrl?: string;
-  customerNote?: string;
-}
-
 export interface CartItem {
   id: string;
   productId: string;
   slug?: string;
   name: string;
   imageUrl?: string;
+  imagePosition?: string;
   quantity: number;
   unitPricePaise: number;
   pricingMode: PricingMode;
-  customization?: CustomizationSnapshot;
 }
 
 export type CartItemInput = Omit<CartItem, "id" | "quantity"> & {

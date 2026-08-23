@@ -1,6 +1,7 @@
 import type { CartItem } from "./types";
 
-export const CART_STORAGE_KEY = "krishil-resin-art:cart:v1";
+// The v2 namespace prevents obsolete cart records from entering the current schema.
+export const CART_STORAGE_KEY = "krishil-resin-art:cart:v2";
 const MAX_QUANTITY = 20;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -25,6 +26,9 @@ export function isCartItem(value: unknown): value is CartItem {
     typeof value.unitPricePaise === "number" &&
     Number.isInteger(value.unitPricePaise) &&
     value.unitPricePaise >= 0 &&
+    (value.slug === undefined || typeof value.slug === "string") &&
+    (value.imageUrl === undefined || typeof value.imageUrl === "string") &&
+    (value.imagePosition === undefined || typeof value.imagePosition === "string") &&
     (value.pricingMode === "fixed" || value.pricingMode === "quote")
   );
 }

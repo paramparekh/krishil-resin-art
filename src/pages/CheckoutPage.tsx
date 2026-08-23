@@ -35,8 +35,6 @@ export function CheckoutPage() {
     const payloadItems = selectedItems.map((item) => ({
       productId: item.productId,
       quantity: item.quantity,
-      customization: item.customization,
-      pricingMode: item.pricingMode,
     }));
     const payload = isQuoteFlow
       ? { customer, items: payloadItems, note: String(form.get("note") ?? "").trim() }
@@ -73,12 +71,23 @@ export function CheckoutPage() {
         <h1 id="success-title">Thank you — Krishil has it from here.</h1>
         <p>
           {submission.isQuote
-            ? "The owner will review your design, confirm feasibility, price and pickup timing before you pay."
+            ? "The owner will review your requirements and confirm the price and pickup timing before you pay."
             : "You’ll receive confirmation and a pickup date after the owner reviews the production schedule."}
         </p>
         <div className="reference-card"><span>Your reference</span><strong>{submission.reference}</strong></div>
         <div className="commerce-actions">
-          {fixedItems.length > 0 && submission.isQuote && <Link className="button button-primary" to="/checkout">Checkout remaining items</Link>}
+          {fixedItems.length > 0 && submission.isQuote && (
+            <Link
+              className="button button-primary"
+              to="/checkout"
+              onClick={() => {
+                idempotencyKey.current = newIdempotencyKey();
+                setSubmission({ kind: "idle" });
+              }}
+            >
+              Checkout remaining items
+            </Link>
+          )}
           <Link className="button button-secondary" to="/shop">Back to shop</Link>
         </div>
       </section>
@@ -97,14 +106,14 @@ export function CheckoutPage() {
   return (
     <section className="commerce-page checkout-page page-width" aria-labelledby="checkout-title">
       <header className="commerce-heading">
-        <p className="eyebrow">{isQuoteFlow ? "Owner review" : "Secure checkout"}</p>
+        <p className="eyebrow">{isQuoteFlow ? "Quote request" : "Secure checkout"}</p>
         <h1 id="checkout-title">{isQuoteFlow ? "Tell us where to reach you" : "Pickup details"}</h1>
         <p>{isQuoteFlow ? "No payment is taken for a quote request." : "Guest checkout — no account needed."}</p>
       </header>
 
       {isQuoteFlow && fixedItems.length > 0 && (
         <div className="flow-notice" role="status">
-          Quote-based designs are submitted first. Your {fixedItems.length} ready-price {fixedItems.length === 1 ? "item stays" : "items stay"} in the bag for a separate checkout.
+          Price-on-request products are submitted first. Your {fixedItems.length} ready-price {fixedItems.length === 1 ? "item stays" : "items stay"} in the bag for a separate checkout.
         </div>
       )}
 
@@ -136,16 +145,16 @@ export function CheckoutPage() {
                   <input type="radio" name="payment" value="cash_on_pickup" checked={paymentMethod === "cash_on_pickup"} onChange={() => setPaymentMethod("cash_on_pickup")} />
                   <span><strong>Cash on pickup</strong><small>Pay when your order is ready</small></span>
                 </label>
-                <label className="choice-card is-disabled" aria-disabled="true">
-                  <input type="radio" name="payment" value="online_pending" disabled />
-                  <span><strong>Online payment</strong><small>Coming soon after merchant verification</small></span>
+                <label className={`choice-card ${paymentMethod === "online_pending" ? "is-selected" : ""}`}>
+                  <input type="radio" name="payment" value="online_pending" checked={paymentMethod === "online_pending"} onChange={() => setPaymentMethod("online_pending")} />
+                  <span><strong>Prepaid</strong><small>Payment instructions are shared after the owner confirms your order</small></span>
                 </label>
               </fieldset>
             </>
           )}
 
           <fieldset className="checkout-card">
-            <legend>{isQuoteFlow ? "Design note" : "Anything we should know?"}</legend>
+            <legend>{isQuoteFlow ? "Requirement details" : "Anything we should know?"}</legend>
             <label className="field"><span className="sr-only">Order note</span><textarea name="note" rows={3} maxLength={500} placeholder="Optional note for the artist" /></label>
           </fieldset>
         </div>
@@ -159,10 +168,10 @@ export function CheckoutPage() {
             </div>
           ))}
           {!isQuoteFlow && <div className="summary-total"><span>Total</span><strong>{formatInr(subtotalPaise)}</strong></div>}
-          {isQuoteFlow && <div className="quote-notice"><Clock3 aria-hidden="true" /><p>Price and completion date are confirmed after owner review.</p></div>}
+          {isQuoteFlow && <div className="quote-notice"><Clock3 aria-hidden="true" /><p>Price and completion date are confirmed after the owner responds.</p></div>}
           {submission.kind === "error" && <p className="form-error" role="alert">{submission.message}</p>}
           <button className="button button-primary button-wide" type="submit" disabled={submission.kind === "submitting"}>
-            {submission.kind === "submitting" ? "Sending…" : isQuoteFlow ? "Send for owner review" : "Place pickup order"}
+            {submission.kind === "submitting" ? "Sending…" : isQuoteFlow ? "Request a quote" : "Place pickup order"}
           </button>
           <p className="secure-note"><ShieldCheck size={16} aria-hidden="true" /> Your details are used only to fulfil this request.</p>
         </aside>

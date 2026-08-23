@@ -44,15 +44,17 @@ export function CartProvider({ children }: PropsWithChildren) {
   const addItem = useCallback((input: CartItemInput) => {
     const quantity = normalizeQuantity(input.quantity ?? 1);
     setItems((current) => {
-      if (input.id) {
-        const existing = current.find((item) => item.id === input.id);
-        if (existing) {
-          return current.map((item) =>
-            item.id === input.id
-              ? { ...item, quantity: normalizeQuantity(item.quantity + quantity) }
-              : item,
-          );
-        }
+      const existing = current.find((item) =>
+        input.id
+          ? item.id === input.id
+          : item.productId === input.productId && item.pricingMode === input.pricingMode,
+      );
+      if (existing) {
+        return current.map((item) =>
+          item.id === existing.id
+            ? { ...item, quantity: normalizeQuantity(item.quantity + quantity) }
+            : item,
+        );
       }
       return [...current, { ...input, id: input.id ?? makeId(), quantity }];
     });

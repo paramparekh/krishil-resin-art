@@ -2,55 +2,53 @@
 
 ## Delivery shape
 
-Version 1 is a modular monolith: one React/TypeScript web client and one Hono Worker API backed by Cloudflare D1. It intentionally avoids microservices, a paid database, and a separate admin application. This is enough for the expected initial traffic while keeping the boundaries needed to replace an integration later.
+Version 1 is a modular monolith: one React/TypeScript web client and one Hono Worker API backed by Cloudflare D1. It avoids microservices, a paid database and a separate admin application while keeping clear module boundaries.
 
-The initial launch is India-only, INR-only, web-only, guest-checkout enabled, and optimized for phones. Fulfilment is Vadodara pickup. The first customization templates are constrained, product-specific experiences rather than an unrestricted design canvas.
+The launch is India-only, INR-only, web-only, guest-checkout enabled and optimized for phones. Fulfilment is Vadodara pickup. Version 1 sells catalog-defined products and contains no customer customization studio, photo upload or design payload.
 
 ```text
 Mobile or desktop browser
-  ├─ Storefront/catalog
-  ├─ Constrained customization studio
-  ├─ Local, versioned shopping bag
-  ├─ Guest checkout / quote request
-  └─ Owner workspace
-             │ same-origin /api
-             ▼
+  |- Storefront and catalog
+  |- Local, versioned shopping bag
+  |- Guest checkout or product inquiry
+  `- Owner workspace
+             | same-origin /api
+             v
 Cloudflare Worker (Hono + Zod)
-  ├─ catalog-authoritative pricing
-  ├─ orders and quote workflows
-  ├─ idempotency and validation
-  ├─ customer order lookup
-  └─ protected owner operations
-             │
-             ▼
+  |- catalog-authoritative pricing
+  |- order and inquiry workflows
+  |- idempotency and validation
+  |- customer order lookup
+  `- protected owner operations
+             |
+             v
 Cloudflare D1
-  ├─ product_catalog
-  ├─ orders / immutable order_items
-  ├─ quote_requests
-  ├─ order_status_history
-  └─ outbox_events
+  |- product_catalog
+  |- orders and immutable order_items
+  |- quote_requests
+  |- order_status_history
+  `- outbox_events
 ```
 
 ## Module boundaries
 
 - `src/data` owns the read-only launch catalog used by the storefront.
-- `src/features/customizer` owns templates, design-state constraints, and snapshot production.
-- `src/features/cart` owns the browser cart contract and versioned persistence. It accepts ready-made and customized items. It does not decide prices.
+- `src/features/cart` owns browser cart state and versioned persistence. It stores product identifiers and quantities; it does not decide prices.
 - `src/pages` composes customer and owner workflows.
-- `worker/schemas.ts` owns untrusted API-input validation.
+- `worker/schemas.ts` owns untrusted API input validation.
 - `worker/catalog.ts` is the Worker fallback catalog. D1 is authoritative after migrations.
-- `worker/index.ts` owns HTTP orchestration. It computes totals from the server catalog and never accepts browser prices.
+- `worker/index.ts` owns HTTP orchestration and computes totals from the server catalog.
 
 ## Commerce invariants
 
 1. Money is stored as integer paise.
-2. A browser-submitted price is neither accepted nor persisted.
-3. Fixed-price and quote-required lines use different API workflows.
-4. Every order and quote write requires an `Idempotency-Key`; a replay returns the original reference.
-5. A submitted customization is stored as a JSON snapshot on its order item. Later template changes cannot mutate the order.
-6. Quantity is an integer between 1 and 20 per line in v1.
-7. Online-payment UI stays disabled until merchant onboarding and signed payment callbacks exist.
-8. Owner operations remain unavailable unless an owner secret/authentication layer is configured.
+2. Browser-submitted prices are never accepted or persisted.
+3. Fixed-price orders and quote-required inquiries use different workflows.
+4. Every write requires an `Idempotency-Key`; a replay returns the original reference.
+5. Order items retain the server catalog name and accepted unit price.
+6. Quantity is an integer from 1 to 20 per line.
+7. Online payments stay disabled until merchant onboarding and signed callbacks exist.
+8. Owner operations fail closed unless owner authentication is configured.
 
 ## API summary
 
@@ -58,30 +56,25 @@ Cloudflare D1
 |---|---|---|
 | `GET` | `/api/health` | Deployment and binding health |
 | `GET` | `/api/catalog` | Active server catalog |
-| `POST` | `/api/orders` | Create a fixed-price Vadodara-pickup order |
-| `POST` | `/api/quotes` | Submit owner-reviewed selections |
+| `POST` | `/api/orders` | Create a fixed-price pickup order |
+| `POST` | `/api/quotes` | Submit a product inquiry for owner review |
 | `GET` | `/api/orders/:reference?email=` | Privacy-scoped guest tracking lookup |
 | `GET` | `/api/admin/operations` | Protected owner queue |
 | `PATCH` | `/api/admin/orders/:reference/delay` | Save a new date and queue a customer message |
 
-Error responses have `{ "error": { "code", "message", "requestId" } }`. Request bodies are limited to 256 KB at this boundary. Image files must use private object storage later; the API accepts only a short preview URL, never an image data URL.
+Errors use `{ "error": { "code", "message", "requestId" } }`. Request bodies are limited to 256 KB. Version 1 accepts no customer image uploads.
 
-## Reliability
+## Reliability and security
 
-D1 batch writes keep the order, items, first history record, and outbox event together. The outbox is the seam for later email, WhatsApp, and payment processing. Consumers must be idempotent and mark events processed only after successful delivery.
+D1 batch writes keep each order, its items, initial history record and outbox event together. The outbox is the seam for later email, WhatsApp and payment processing. Static UI and API remain same-origin on Cloudflare's free tier.
 
-Cloudflare's free tier is the intended initial deployment. The static client and Worker stay same-origin to avoid fragile CORS configuration. The repository can later move the UI to Vercel, but that would introduce a second deployment and cross-origin API configuration without helping the first release.
-
-## Security posture
-
-- Strict Zod schemas reject extra input fields.
-- Customer details are returned only when reference and normalized email match.
-- Owner APIs fail closed if an admin credential is absent.
-- Logs contain request identifiers and internal errors, not request bodies or customer data.
-- Security headers are applied to API responses.
-- D1 constraints protect pricing modes, quantities, and unique replay keys.
-- Production must add real owner identity/MFA before the sample owner workspace is connected to customer data.
+- Strict schemas reject extra input fields.
+- Customer details require a matching reference and normalized email.
+- Owner APIs fail closed when admin credentials are absent.
+- Logs contain request identifiers, not customer payloads.
+- Security headers apply to API responses.
+- D1 constraints protect pricing modes, quantities and replay keys.
 
 ## Mobile requirements
 
-The storefront and owner workspace start at a 360 px viewport, use controls at least 44 px high, and progressively enhance into desktop columns. The customization studio must provide touch drag, pinch/explicit zoom, large resize/rotate controls, undo/redo, image crop, and non-drag numeric controls. Checkout uses semantic native fields and mobile keyboard hints. Every canvas operation needs an accessible control alternative.
+The storefront and owner workspace start at 360 px, use controls at least 44 px high and progressively enhance into desktop columns. Catalog, bag and checkout must work without horizontal scrolling or hover-only controls. Checkout uses semantic fields, mobile keyboard hints and clear validation.

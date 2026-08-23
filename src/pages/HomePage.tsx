@@ -1,4 +1,4 @@
-import { ArrowRight, Heart, Move, PackageCheck, Palette, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { ArrowRight, Clock3, Gift, Heart, MapPin, PackageCheck, ShieldCheck, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "../components/layout/ProductCard";
 import { products } from "../data/catalog";
@@ -9,20 +9,20 @@ export function HomePage() {
       <section className="hero page-width">
         <div className="hero-content">
           <span className="kicker"><Sparkles size={16} /> Hand-poured in Vadodara</span>
-          <h1>Turn your moments into <em>art that stays.</em></h1>
-          <p>Shop handcrafted resin keepsakes—or compose your own in our guided customization studio.</p>
+          <h1>Turn meaningful moments into <em>art that stays.</em></h1>
+          <p>Discover handcrafted resin gifts, home décor and keepsakes, thoughtfully made for the people and occasions you treasure.</p>
           <div className="button-row">
-            <Link className="button button-primary" to="/studio">Create your piece <ArrowRight size={18} /></Link>
-            <Link className="button button-secondary" to="/shop">Explore the collection</Link>
+            <Link className="button button-primary" to="/shop">Shop the collection <ArrowRight size={18} /></Link>
+            <Link className="button button-secondary" to="/shop?category=Gifting">Explore gifts</Link>
           </div>
           <div className="hero-trust" aria-label="Shopping benefits">
             <span><Heart size={17} /> Handmade with care</span>
-            <span><ShieldCheck size={17} /> Owner-reviewed designs</span>
+            <span><MapPin size={17} /> Local Vadodara pickup</span>
           </div>
         </div>
         <div className="hero-visual">
           <img src="/resin-art-collection.png" alt="A collection of floral resin frames, a clock, tray, coasters and keepsakes" />
-          <div className="floating-note"><strong>Made for you</strong><span>Pick. Place. Personalize.</span></div>
+          <div className="floating-note"><strong>Made with heart</strong><span>Thoughtful gifts, finished by hand.</span></div>
         </div>
       </section>
 
@@ -43,28 +43,28 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="studio-feature">
-        <div className="page-width studio-feature-grid">
-          <div className="studio-demo" aria-hidden="true">
-            <div className="mini-tools"><span className="active">Color</span><i /><i /><i /><span>Florals</span><b>✿</b><b>❀</b></div>
-            <div className="mini-canvas"><div className="mini-art"><span>ॐ</span><small>शुभं करोति कल्याणम्</small><i>❀</i></div></div>
+      <section className="shopping-feature">
+        <div className="page-width shopping-feature-grid">
+          <div className="shopping-feature-visual image-crop">
+            <img src="/resin-art-collection.png" alt="Handcrafted resin gifts arranged together" />
+            <div className="shopping-feature-label"><Gift size={20} /><span><strong>Gifting made thoughtful</strong><small>Something meaningful for every occasion</small></span></div>
           </div>
-          <div className="studio-copy">
-            <span className="kicker"><Palette size={16} /> Krishil Studio</span>
-            <h2>Your idea. Our craft. One beautiful preview.</h2>
-            <p>Customize a Mantra Frame or Couple Frame using only artist-approved layouts, colors, typography, photos and decorations. It feels creative, and every result stays possible to make.</p>
-            <ol className="steps-list">
-              <li><span><Upload size={19} /></span><div><strong>Choose a product</strong><small>Start from a production-ready template.</small></div></li>
-              <li><span><Move size={19} /></span><div><strong>Make it yours</strong><small>Tap, drag and arrange on desktop or mobile.</small></div></li>
-              <li><span><PackageCheck size={19} /></span><div><strong>We make it real</strong><small>Your saved design becomes the maker's guide.</small></div></li>
-            </ol>
-            <Link className="button button-light" to="/studio">Open the studio <ArrowRight size={18} /></Link>
+          <div className="shopping-feature-copy">
+            <span className="kicker"><PackageCheck size={16} /> A simple way to shop</span>
+            <h2>Beautiful pieces, from our hands to yours.</h2>
+            <p>Browse the collection, choose your favorite, and place your order online. We will confirm when your piece is ready for pickup in Vadodara.</p>
+            <div className="shopping-benefits">
+              <div><span><Sparkles size={20} /></span><div><strong>Handcrafted quality</strong><small>Each resin piece is poured, finished and checked by hand.</small></div></div>
+              <div><span><Clock3 size={20} /></span><div><strong>Clear making times</strong><small>See the expected lead time before placing your order.</small></div></div>
+              <div><span><ShieldCheck size={20} /></span><div><strong>Owner-led service</strong><small>Quote requests and order questions are reviewed personally.</small></div></div>
+            </div>
+            <Link className="button button-light" to="/shop">Browse all products <ArrowRight size={18} /></Link>
           </div>
         </div>
       </section>
 
       <section className="section page-width story-section">
-        <div className="story-image image-crop"><img src="/resin-art-collection.png" alt="Floral resin keepsakes arranged in the Krishil studio" /></div>
+        <div className="story-image image-crop"><img src="/resin-art-collection.png" alt="Floral resin keepsakes arranged by the Krishil maker" /></div>
         <div className="story-copy"><span className="eyebrow">Meet the maker</span><h2>Created slowly, gifted wholeheartedly.</h2><p>Krishil Resin Art began with a love for turning flowers, photographs and meaningful words into objects that feel personal. Every piece is mixed, poured and finished by hand in Vadodara.</p><p className="note">Real botanicals and a handmade process mean subtle variations are part of the beauty—not imperfections.</p><a className="text-link" href="https://www.instagram.com/krishil_resin_art/" target="_blank" rel="noreferrer">Follow the making journey <ArrowRight size={17} /></a></div>
       </section>
     </>
