@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { formatInr } from "../features/cart";
 import "../styles/admin.css";
 
-type OrderStatus = "received" | "owner_review" | "in_production" | "ready_for_pickup" | "delayed";
+type OrderStatus = "received" | "inquiry_pending" | "inquiry_contacted" | "in_production" | "ready_for_pickup" | "delayed";
+type RecordKind = "order" | "quote";
 
 interface OwnerOrder {
   reference: string;
@@ -14,19 +15,20 @@ interface OwnerOrder {
   status: OrderStatus;
   promisedDate: string;
   createdLabel: string;
-  isCustom: boolean;
+  kind: RecordKind;
 }
 
 const fixtureOrders: OwnerOrder[] = [
-  { reference: "KRA-260821-A7C2", customerName: "Aarohi Shah", customerPhone: "+91 98••• ••214", item: "Personalised Mantra Frame", amountPaise: 149900, status: "owner_review", promisedDate: "29 Aug", createdLabel: "Today, 11:40 AM", isCustom: true },
-  { reference: "KRA-260820-D4F1", customerName: "Riya Patel", customerPhone: "+91 99••• ••806", item: "Emerald Bloom Wall Clock", amountPaise: 219900, status: "in_production", promisedDate: "31 Aug", createdLabel: "Yesterday", isCustom: true },
-  { reference: "KRA-260818-B9E5", customerName: "Nisha Desai", customerPhone: "+91 97••• ••410", item: "Pressed Flower Bookmark × 4", amountPaise: 119600, status: "ready_for_pickup", promisedDate: "22 Aug", createdLabel: "18 Aug", isCustom: false },
-  { reference: "QUOTE-260817-C2D8", customerName: "Meera Joshi", customerPhone: "+91 96••• ••178", item: "Varmala Preservation Frame", amountPaise: null, status: "owner_review", promisedDate: "Needs response", createdLabel: "17 Aug", isCustom: true },
+  { reference: "KRA-260821-A7C2", customerName: "Aarohi Shah", customerPhone: "+91 98••• ••214", item: "Shree Krishna Mantra Frame", amountPaise: 149900, status: "received", promisedDate: "29 Aug", createdLabel: "Today, 11:40 AM", kind: "order" },
+  { reference: "KRA-260820-D4F1", customerName: "Riya Patel", customerPhone: "+91 99••• ••806", item: "Emerald Bloom Wall Clock", amountPaise: 219900, status: "in_production", promisedDate: "31 Aug", createdLabel: "Yesterday", kind: "order" },
+  { reference: "KRA-260818-B9E5", customerName: "Nisha Desai", customerPhone: "+91 97••• ••410", item: "Pressed Flower Bookmark × 4", amountPaise: 119600, status: "ready_for_pickup", promisedDate: "22 Aug", createdLabel: "18 Aug", kind: "order" },
+  { reference: "QUOTE-260817-C2D8", customerName: "Meera Joshi", customerPhone: "+91 96••• ••178", item: "Varmala Preservation Frame", amountPaise: null, status: "inquiry_pending", promisedDate: "Needs response", createdLabel: "17 Aug", kind: "quote" },
 ];
 
 const statusLabels: Record<OrderStatus, string> = {
   received: "Received",
-  owner_review: "Needs review",
+  inquiry_pending: "Quote inquiry",
+  inquiry_contacted: "Customer contacted",
   in_production: "In production",
   ready_for_pickup: "Ready for pickup",
   delayed: "Delayed",
@@ -44,7 +46,7 @@ export function AdminPage() {
     return orders.filter((order) => {
       const matchesQuery = !normalizedQuery || `${order.reference} ${order.customerName} ${order.item}`.toLowerCase().includes(normalizedQuery);
       const matchesFilter = filter === "all" ||
-        (filter === "attention" && (order.status === "owner_review" || order.status === "delayed")) ||
+        (filter === "attention" && (order.status === "inquiry_pending" || order.status === "delayed" || order.status === "received")) ||
         (filter === "production" && order.status === "in_production") ||
         (filter === "ready" && order.status === "ready_for_pickup");
       return matchesQuery && matchesFilter;
@@ -65,7 +67,7 @@ export function AdminPage() {
     setNotice(`Delay saved. Customer message queued${message ? `: “${message}”` : "."}`);
   }
 
-  const reviewCount = orders.filter((order) => order.status === "owner_review").length;
+  const attentionCount = orders.filter((order) => order.status === "inquiry_pending" || order.status === "delayed" || order.status === "received").length;
   const productionCount = orders.filter((order) => order.status === "in_production").length;
   const readyCount = orders.filter((order) => order.status === "ready_for_pickup").length;
   const knownRevenue = orders.reduce((sum, order) => sum + (order.amountPaise ?? 0), 0);
@@ -78,7 +80,7 @@ export function AdminPage() {
       </header>
 
       <div className="admin-stats" aria-label="Order summary">
-        <button type="button" onClick={() => setFilter("attention")}><span><AlertTriangle /></span><strong>{reviewCount}</strong><small>Need review</small></button>
+        <button type="button" onClick={() => setFilter("attention")}><span><AlertTriangle /></span><strong>{attentionCount}</strong><small>Need attention</small></button>
         <button type="button" onClick={() => setFilter("production")}><span><Clock3 /></span><strong>{productionCount}</strong><small>In production</small></button>
         <button type="button" onClick={() => setFilter("ready")}><span><PackageCheck /></span><strong>{readyCount}</strong><small>Ready for pickup</small></button>
         <div><span><IndianRupee /></span><strong>{formatInr(knownRevenue)}</strong><small>Visible order value</small></div>
@@ -99,12 +101,12 @@ export function AdminPage() {
           {visibleOrders.map((order) => (
             <article className="owner-order-card" key={order.reference}>
               <div className="owner-order-card__top">
-                <div><span className={`status-pill status-${order.status}`}>{statusLabels[order.status]}</span><p>{order.createdLabel}</p></div>
+                <div><span className={`status-pill status-${order.status === "inquiry_pending" || order.status === "inquiry_contacted" ? "received" : order.status}`}>{statusLabels[order.status]}</span><p>{order.createdLabel}</p></div>
                 <strong>{order.amountPaise === null ? "Quote pending" : formatInr(order.amountPaise)}</strong>
               </div>
               <div className="owner-order-card__main">
                 <p className="order-reference">{order.reference}</p><h3>{order.item}</h3><p>{order.customerName} · {order.customerPhone}</p>
-                <div className="owner-order-meta"><span><CalendarClock size={16} /> {order.promisedDate}</span>{order.isCustom && <span>Custom design</span>}</div>
+                <div className="owner-order-meta"><span><CalendarClock size={16} /> {order.promisedDate}</span><span>{order.kind === "quote" ? "Quote request" : "Customer order"}</span></div>
               </div>
               {delayOrder === order.reference ? (
                 <form className="delay-form" onSubmit={(event) => { event.preventDefault(); saveDelay(order.reference, event.currentTarget); }}>
@@ -115,9 +117,10 @@ export function AdminPage() {
                 </form>
               ) : (
                 <div className="owner-order-actions">
-                  {order.status === "owner_review" && <button className="button button-primary" type="button" onClick={() => updateStatus(order.reference, "in_production")}>Approve & start</button>}
+                  {order.status === "received" && <button className="button button-primary" type="button" onClick={() => updateStatus(order.reference, "in_production")}>Start production</button>}
+                  {order.status === "inquiry_pending" && <button className="button button-primary" type="button" onClick={() => updateStatus(order.reference, "inquiry_contacted")}>Mark customer contacted</button>}
                   {order.status === "in_production" && <button className="button button-primary" type="button" onClick={() => updateStatus(order.reference, "ready_for_pickup")}>Mark ready</button>}
-                  <button className="button button-secondary" type="button" onClick={() => setDelayOrder(order.reference)}>Report delay</button>
+                  {order.kind === "order" && <button className="button button-secondary" type="button" onClick={() => setDelayOrder(order.reference)}>Report delay</button>}
                 </div>
               )}
             </article>

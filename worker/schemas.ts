@@ -6,20 +6,9 @@ export const customerSchema = z.object({
   phone: z.string().trim().regex(/^(?:\+91[ -]?)?[6-9]\d{9}$/, "Enter a valid Indian mobile number"),
 }).strict();
 
-const customizationSchema = z.object({
-  templateId: z.string().min(1).max(100),
-  templateVersion: z.string().max(40).optional(),
-  productType: z.string().min(1).max(80),
-  selections: z.record(z.string(), z.unknown()),
-  previewUrl: z.string().max(2_000).optional(),
-  customerNote: z.string().max(500).optional(),
-}).strict();
-
 export const lineItemSchema = z.object({
   productId: z.string().min(1).max(100),
   quantity: z.number().int().min(1).max(20),
-  pricingMode: z.enum(["fixed", "quote"]),
-  customization: customizationSchema.optional(),
 }).strict();
 
 export const createOrderSchema = z.object({

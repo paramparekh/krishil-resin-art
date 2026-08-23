@@ -29,53 +29,6 @@ function normalizePhone(phone: string): string {
   return phone.replace(/^\+91[ -]?/, "").replaceAll(" ", "");
 }
 
-function canonicalProductId(productId: string): string {
-  return productId.startsWith("custom-") ? productId.slice("custom-".length) : productId;
-}
-
-const customizationPricing: Record<string, {
-  templates: Record<string, { basePaise: number; ownerReview: boolean }>;
-  decorations: Record<string, number>;
-}> = {
-  "mantra-frame": {
-    templates: {
-      "mantra-arch": { basePaise: 189900, ownerReview: false },
-      "mantra-lotus": { basePaise: 229900, ownerReview: true },
-    },
-    decorations: { "gold-flake": 15000, lotus: 18000, pearl: 22000 },
-  },
-  "couple-frame": {
-    templates: {
-      "couple-bloom": { basePaise: 249900, ownerReview: false },
-      "couple-story": { basePaise: 299900, ownerReview: true },
-    },
-    decorations: { "baby-breath": 20000, "rose-petal": 25000, "gold-flake": 15000, pearl: 22000 },
-  },
-};
-
-function customPrice(item: {
-  productId: string;
-  customization?: { templateId: string; productType: string; selections: Record<string, unknown> };
-}): { pricePaise: number; ownerReview: boolean } | null {
-  if (!item.customization) return null;
-  const productId = canonicalProductId(item.productId);
-  const rules = customizationPricing[productId];
-  const template = rules?.templates[item.customization.templateId];
-  const snapshot = item.customization.selections;
-  if (!rules || !template || item.customization.productType !== productId || snapshot.templateId !== item.customization.templateId || !Array.isArray(snapshot.elements)) return null;
-  let pricePaise = template.basePaise;
-  let decorationCount = 0;
-  for (const element of snapshot.elements) {
-    if (typeof element !== "object" || element === null || !("kind" in element) || element.kind !== "decoration") continue;
-    if (!("value" in element) || typeof element.value !== "string") return null;
-    const surcharge = rules.decorations[element.value];
-    if (surcharge === undefined) return null;
-    pricePaise += surcharge;
-    decorationCount += 1;
-  }
-  return { pricePaise, ownerReview: template.ownerReview || decorationCount > 3 };
-}
-
 async function getCatalog(db?: D1Database): Promise<CatalogRecord[]> {
   if (!db) return fallbackCatalog;
   try {
@@ -140,7 +93,6 @@ app.post("/api/orders", async (context) => {
   catch { return context.json(apiError("Request body must be valid JSON.", "INVALID_JSON", requestId), 400); }
   const parsed = createOrderSchema.safeParse(input);
   if (!parsed.success) return context.json(apiError(parsed.error.issues[0]?.message ?? "Invalid order.", "VALIDATION_ERROR", requestId), 422);
-  if (parsed.data.paymentMethod === "online_pending") return context.json(apiError("Online payment is not enabled yet. Choose cash on pickup.", "PAYMENT_METHOD_UNAVAILABLE", requestId), 409);
 
   const existing = await context.env.DB.prepare("SELECT order_number FROM orders WHERE idempotency_key = ?").bind(key).first<{ order_number: string }>();
   if (existing) return context.json({ reference: existing.order_number, status: "received", replayed: true });
@@ -148,19 +100,15 @@ app.post("/api/orders", async (context) => {
   const catalog = await getCatalog(context.env.DB);
   const byId = new Map(catalog.map((product) => [product.id, product]));
   let subtotalPaise = 0;
-  const validatedPrices: number[] = [];
+  const unitPrices: number[] = [];
   for (const item of parsed.data.items) {
-    const product = byId.get(canonicalProductId(item.productId));
+    const product = byId.get(item.productId);
     if (!product || !product.active) return context.json(apiError(`Product ${item.productId} is unavailable.`, "PRODUCT_UNAVAILABLE", requestId), 409);
-    if (product.pricingMode !== "fixed" || item.pricingMode !== "fixed" || product.pricePaise === null) {
+    if (product.pricingMode !== "fixed" || product.pricePaise === null) {
       return context.json(apiError(`${product.name} requires an owner quote.`, "QUOTE_REQUIRED", requestId), 409);
     }
-    const calculatedCustom = item.customization ? customPrice(item) : null;
-    if (item.customization && !calculatedCustom) return context.json(apiError(`The saved design for ${product.name} is invalid or outdated.`, "INVALID_CUSTOMIZATION", requestId), 409);
-    if (calculatedCustom?.ownerReview) return context.json(apiError(`${product.name} needs owner review before payment.`, "QUOTE_REQUIRED", requestId), 409);
-    const unitPricePaise = calculatedCustom?.pricePaise ?? product.pricePaise;
-    validatedPrices.push(unitPricePaise);
-    subtotalPaise += unitPricePaise * item.quantity;
+    unitPrices.push(product.pricePaise);
+    subtotalPaise += product.pricePaise * item.quantity;
   }
 
   const orderId = crypto.randomUUID();
@@ -172,11 +120,11 @@ app.post("/api/orders", async (context) => {
   ).bind(orderId, orderNumber, key, customer.name, customer.email, normalizePhone(customer.phone), parsed.data.fulfillmentMethod, parsed.data.paymentMethod, subtotalPaise, subtotalPaise, parsed.data.note)];
 
   for (const [itemIndex, item] of parsed.data.items.entries()) {
-    const product = byId.get(canonicalProductId(item.productId))!;
+    const product = byId.get(item.productId)!;
     statements.push(context.env.DB.prepare(
-      `INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price_paise, customization_json, preview_data_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(crypto.randomUUID(), orderId, product.id, product.name, item.quantity, validatedPrices[itemIndex], item.customization ? JSON.stringify(item.customization) : null, item.customization?.previewUrl ?? null));
+      `INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price_paise)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    ).bind(crypto.randomUUID(), orderId, product.id, product.name, item.quantity, unitPrices[itemIndex]));
   }
   statements.push(context.env.DB.prepare("INSERT INTO order_status_history (id, order_id, status, note) VALUES (?, ?, 'received', 'Order created through guest checkout')").bind(crypto.randomUUID(), orderId));
   statements.push(context.env.DB.prepare("INSERT INTO outbox_events (id, event_type, aggregate_id, payload_json) VALUES (?, 'order.received', ?, ?)").bind(crypto.randomUUID(), orderId, JSON.stringify({ orderNumber })));
@@ -200,23 +148,29 @@ app.post("/api/quotes", async (context) => {
   catch { return context.json(apiError("Request body must be valid JSON.", "INVALID_JSON", requestId), 400); }
   const parsed = createQuoteSchema.safeParse(input);
   if (!parsed.success) return context.json(apiError(parsed.error.issues[0]?.message ?? "Invalid quote request.", "VALIDATION_ERROR", requestId), 422);
-  if (!parsed.data.items.some((item) => item.pricingMode === "quote")) return context.json(apiError("This selection can use standard checkout.", "QUOTE_NOT_REQUIRED", requestId), 409);
-
   const existing = await context.env.DB.prepare("SELECT request_number FROM quote_requests WHERE idempotency_key = ?").bind(key).first<{ request_number: string }>();
   if (existing) return context.json({ reference: existing.request_number, status: "owner_review", replayed: true });
   const catalog = await getCatalog(context.env.DB);
-  const known = new Set(catalog.map((product) => product.id));
-  if (parsed.data.items.some((item) => !known.has(canonicalProductId(item.productId)))) return context.json(apiError("One or more products are unavailable.", "PRODUCT_UNAVAILABLE", requestId), 409);
+  const byId = new Map(catalog.map((product) => [product.id, product]));
+  if (parsed.data.items.some((item) => !byId.get(item.productId)?.active)) return context.json(apiError("One or more products are unavailable.", "PRODUCT_UNAVAILABLE", requestId), 409);
+  if (!parsed.data.items.some((item) => byId.get(item.productId)?.pricingMode === "quote")) {
+    return context.json(apiError("This selection can use standard checkout.", "QUOTE_NOT_REQUIRED", requestId), 409);
+  }
 
   const quoteId = crypto.randomUUID();
   const quoteNumber = reference("QUOTE");
-  const productTypes = [...new Set(parsed.data.items.map((item) => item.customization?.productType ?? item.productId))].join(",");
   const customer = parsed.data.customer;
+  const statements: D1PreparedStatement[] = [context.env.DB.prepare(
+    `INSERT INTO quote_requests (id, request_number, idempotency_key, customer_name, email, phone, customer_note, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'owner_review')`,
+  ).bind(quoteId, quoteNumber, key, customer.name, customer.email, normalizePhone(customer.phone), parsed.data.note)];
+  for (const item of parsed.data.items) {
+    statements.push(context.env.DB.prepare(
+      "INSERT INTO quote_request_items (id, quote_request_id, product_id, quantity) VALUES (?, ?, ?, ?)",
+    ).bind(crypto.randomUUID(), quoteId, item.productId, item.quantity));
+  }
   try {
-    await context.env.DB.prepare(
-      `INSERT INTO quote_requests (id, request_number, idempotency_key, product_type, customer_name, email, phone, design_json, customer_note, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'owner_review')`,
-    ).bind(quoteId, quoteNumber, key, productTypes, customer.name, customer.email, normalizePhone(customer.phone), JSON.stringify(parsed.data.items), parsed.data.note).run();
+    await context.env.DB.batch(statements);
   } catch {
     const raced = await context.env.DB.prepare("SELECT request_number FROM quote_requests WHERE idempotency_key = ?").bind(key).first<{ request_number: string }>();
     if (raced) return context.json({ reference: raced.request_number, status: "owner_review", replayed: true });
@@ -246,7 +200,13 @@ app.get("/api/admin/operations", async (context) => {
     "SELECT order_number AS reference, customer_name AS customerName, status, total_paise AS totalPaise, estimated_ready_at AS estimatedReadyAt, created_at AS createdAt FROM orders ORDER BY created_at DESC LIMIT 100",
   ).all();
   const quotes = await context.env.DB.prepare(
-    "SELECT request_number AS reference, customer_name AS customerName, product_type AS productType, status, created_at AS createdAt FROM quote_requests ORDER BY created_at DESC LIMIT 100",
+    `SELECT qr.request_number AS reference, qr.customer_name AS customerName,
+      GROUP_CONCAT(qri.product_id) AS productIds, qr.status, qr.created_at AS createdAt
+     FROM quote_requests qr
+     JOIN quote_request_items qri ON qri.quote_request_id = qr.id
+     GROUP BY qr.id
+     ORDER BY qr.created_at DESC
+     LIMIT 100`,
   ).all();
   return context.json({ orders: orders.results, quotes: quotes.results });
 });

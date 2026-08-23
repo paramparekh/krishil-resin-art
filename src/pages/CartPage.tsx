@@ -12,10 +12,10 @@ export function CartPage() {
         <span className="commerce-empty__icon"><ShoppingBag aria-hidden="true" /></span>
         <p className="eyebrow">Your bag</p>
         <h1 id="empty-cart-title">Room for something meaningful.</h1>
-        <p>Explore ready-to-gift pieces, or create a keepsake in the studio.</p>
+        <p>Explore handcrafted gifts, home décor and keepsakes made in Vadodara.</p>
         <div className="commerce-actions">
           <Link className="button button-primary" to="/shop">Shop the collection</Link>
-          <Link className="button button-secondary" to="/studio">Open the studio</Link>
+          <Link className="button button-secondary" to="/shop?category=Gifting">Browse gifts</Link>
         </div>
       </section>
     );
@@ -34,19 +34,12 @@ export function CartPage() {
           {items.map((item) => (
             <article className="cart-item" key={item.id}>
               <div className="cart-item__image" aria-hidden={!item.imageUrl}>
-                {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <span>{item.name.slice(0, 1)}</span>}
+                {item.imageUrl ? <img src={item.imageUrl} alt="" style={{ objectPosition: item.imagePosition }} /> : <span>{item.name.slice(0, 1)}</span>}
               </div>
               <div className="cart-item__body">
                 <div>
-                  <p className="cart-item__type">
-                    {item.customization ? "Studio design" : "Krishil collection"}
-                  </p>
+                  <p className="cart-item__type">Krishil collection</p>
                   <h2>{item.name}</h2>
-                  {item.customization && (
-                    <p className="cart-item__meta">
-                      {item.customization.productType.replaceAll("-", " ")} · Saved design
-                    </p>
-                  )}
                   <p className="cart-item__price">
                     {item.pricingMode === "quote" ? "Price after owner review" : formatInr(item.unitPricePaise)}
                   </p>
@@ -73,7 +66,7 @@ export function CartPage() {
           {hasQuoteItems && (
             <div className="quote-notice">
               <strong>Owner review needed</strong>
-              <p>Quote-based designs are sent to Krishil for feasibility, timing and final pricing before payment.</p>
+              <p>Quote-only products are sent to Krishil for feasibility, timing and final pricing before payment.</p>
             </div>
           )}
           <div className="summary-total"><span>{hasQuoteItems ? "Priced subtotal" : "Total"}</span><strong>{formatInr(subtotalPaise)}</strong></div>

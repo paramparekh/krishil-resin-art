@@ -6,6 +6,7 @@ const validItem: CartItem = {
   id: "item-1",
   productId: "bookmark",
   name: "Pressed Flower Bookmark",
+  imagePosition: "20% center",
   quantity: 2,
   unitPricePaise: 29900,
   pricingMode: "fixed",
@@ -13,7 +14,7 @@ const validItem: CartItem = {
 
 describe("cart storage", () => {
   it("restores only valid cart items", () => {
-    const storage = { getItem: vi.fn(() => JSON.stringify([validItem, { id: "broken" }])) };
+    const storage = { getItem: vi.fn(() => JSON.stringify([validItem, { id: "broken" }, { ...validItem, imagePosition: 42 }])) };
     expect(readCart(storage)).toEqual([validItem]);
   });
 

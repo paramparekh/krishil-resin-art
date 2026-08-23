@@ -6,7 +6,6 @@ import { useCart } from "../../features/cart";
 const navItems = [
   { to: "/", label: "Home", end: true },
   { to: "/shop", label: "Shop", end: false },
-  { to: "/studio", label: "Create yours", end: false },
 ];
 
 export function Layout() {
@@ -79,7 +78,7 @@ export function Layout() {
               <Instagram size={18} aria-hidden="true" /> @krishil_resin_art
             </a>
           </div>
-          <div><h2>Explore</h2><Link to="/shop">All products</Link><Link to="/studio">Customization studio</Link><Link to="/shop?category=Gifting">Gifting</Link></div>
+          <div><h2>Explore</h2><Link to="/shop">All products</Link><Link to="/shop?category=Keepsakes">Keepsakes</Link><Link to="/shop?category=Gifting">Gifting</Link></div>
           <div><h2>Help</h2><a href="mailto:hello@krishilresinart.example">Contact us</a><Link to="/cart">Your bag</Link><span>Vadodara pickup</span></div>
           <div><h2>Owner</h2><Link to="/owner">Owner workspace</Link><span>Production updates</span><span>Order review</span></div>
         </div>
