@@ -1,9 +1,10 @@
 import { ArrowRight, Clock3, Gift, Heart, MapPin, PackageCheck, ShieldCheck, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "../components/layout/ProductCard";
-import { products } from "../data/catalog";
+import { CatalogNotice, useCatalog } from "../features/catalog";
 
 export function HomePage() {
+  const { products } = useCatalog();
   return (
     <>
       <section className="hero page-width">
@@ -34,6 +35,7 @@ export function HomePage() {
       </section>
 
       <section className="section page-width">
+        <CatalogNotice />
         <div className="section-heading">
           <div><span className="eyebrow">Made to be remembered</span><h2>Find your next forever piece</h2></div>
           <Link className="text-link" to="/shop">See all products <ArrowRight size={17} /></Link>

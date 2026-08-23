@@ -6,7 +6,10 @@ import { useCart } from "../../features/cart";
 const navItems = [
   { to: "/", label: "Home", end: true },
   { to: "/shop", label: "Shop", end: false },
+  { to: "/track", label: "Track", end: false },
 ];
+
+const privateBeta = import.meta.env.VITE_PRIVATE_BETA === "true" || import.meta.env.VITE_PRIVATE_BETA === "1";
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -23,7 +26,7 @@ export function Layout() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <div className="announcement">
         <Sparkles aria-hidden="true" size={15} />
-        <span>Handmade in Vadodara · Local pickup available</span>
+        <span>{privateBeta ? "Private beta · Test orders only · " : ""}Handmade in Vadodara · Local pickup available</span>
       </div>
       <header className="site-header">
         <div className="header-inner">
@@ -31,6 +34,7 @@ export function Layout() {
             <img src="/krishil-logo.png" alt="" />
             <span><strong>Krishil</strong><small>Resin Art</small></span>
           </Link>
+          {privateBeta && <span className="beta-badge" aria-label="Private beta environment">Private beta</span>}
 
           <nav className="desktop-nav" aria-label="Main navigation">
             {navItems.map((item) => (
@@ -79,7 +83,8 @@ export function Layout() {
             </a>
           </div>
           <div><h2>Explore</h2><Link to="/shop">All products</Link><Link to="/shop?category=Keepsakes">Keepsakes</Link><Link to="/shop?category=Gifting">Gifting</Link></div>
-          <div><h2>Help</h2><a href="mailto:hello@krishilresinart.example">Contact us</a><Link to="/cart">Your bag</Link><span>Vadodara pickup</span></div>
+          <div><h2>Help</h2><Link to="/track">Track order or quote</Link><Link to="/contact">Contact</Link><Link to="/pickup">Vadodara pickup</Link><Link to="/privacy">Privacy</Link></div>
+          <div><h2>Policies</h2><Link to="/cancellations">Cancellations</Link><Link to="/refunds">Refunds</Link><Link to="/grievance">Consumer grievance</Link></div>
           <div><h2>Owner</h2><Link to="/owner">Owner workspace</Link><span>Production updates</span><span>Order review</span></div>
         </div>
         <div className="footer-bottom page-width">

@@ -6,7 +6,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <article className="product-card">
       <Link className="product-card-image image-crop" to={`/products/${product.slug}`} style={{ "--image-position": product.imagePosition } as React.CSSProperties}>
-        <img src="/resin-art-collection.png" alt="" />
+        <img src={product.imageUrl ?? "/resin-art-collection.png"} alt="" />
         {product.badge && <span className="product-badge">{product.badge}</span>}
       </Link>
       <div className="product-card-content">
@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="rating"><Star size={15} fill="currentColor" /> {product.rating}</span>
         </div>
         <Link className="card-link" to={`/products/${product.slug}`}>
-          {product.price === null ? "Request a quote" : "View product"}
+          {product.stockStatus === "out_of_stock" ? "View details" : product.price === null ? "Request a quote" : "View product"}
           <ArrowUpRight size={17} />
         </Link>
       </div>

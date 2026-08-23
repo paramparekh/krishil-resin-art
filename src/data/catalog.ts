@@ -21,6 +21,9 @@ export type Product = {
   rating: number;
   reviews: number;
   details: string[];
+  imageUrl?: string;
+  stockStatus?: "ready" | "made_to_order" | "out_of_stock";
+  careInstructions?: string;
 };
 
 export const formatPrice = (price: number | null) =>
@@ -32,7 +35,7 @@ export const formatPrice = (price: number | null) =>
         maximumFractionDigits: 0,
       }).format(price);
 
-export const products: Product[] = [
+export const fallbackProducts: Product[] = [
   {
     id: "mantra-frame",
     slug: "shree-krishna-mantra-frame",
@@ -180,4 +183,4 @@ export const products: Product[] = [
 
 export const categories = ["All", "Frames", "Home Decor", "Keepsakes", "Gifting", "Devotional"] as const;
 
-export const getProductBySlug = (slug: string | undefined) => products.find((product) => product.slug === slug);
+export const getFallbackProductBySlug = (slug: string | undefined) => fallbackProducts.find((product) => product.slug === slug);
