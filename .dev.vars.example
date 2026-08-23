@@ -1,0 +1,17 @@
+# Local development only. Copy to `.dev.vars` and never commit real values.
+ENVIRONMENT=development
+PRIVATE_BETA=true
+DEV_ADMIN_TOKEN=replace-with-a-long-local-only-token
+
+# Production owner access is validated through Cloudflare Access.
+ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+ACCESS_AUD=replace-with-access-audience-tag
+OWNER_EMAILS=giver@example.com,owner@example.com
+
+# Leave unset for the protected private beta. Required before public forms.
+TURNSTILE_SECRET_KEY=
+TURNSTILE_HOSTNAMES=
+
+# Leave unset until transactional email is enabled.
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=Krishil Resin Art <orders@example.com>

@@ -2,9 +2,9 @@ import { CheckCircle2, Clock3, MapPin, ShieldCheck } from "lucide-react";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { formatInr, useCart } from "../features/cart";
+import { TurnstileWidget, useTurnstileToken } from "../features/turnstile";
 import "../styles/commerce.css";
 
-type PaymentMethod = "cash_on_pickup" | "online_pending";
 type SubmissionState = { kind: "idle" } | { kind: "submitting" } | { kind: "error"; message: string } | { kind: "success"; reference: string; isQuote: boolean };
 
 function newIdempotencyKey(): string {
@@ -14,8 +14,8 @@ function newIdempotencyKey(): string {
 
 export function CheckoutPage() {
   const { items, subtotalPaise, clearCart, removeItem } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash_on_pickup");
   const [submission, setSubmission] = useState<SubmissionState>({ kind: "idle" });
+  const turnstile = useTurnstileToken();
   const idempotencyKey = useRef(newIdempotencyKey());
   const quoteItems = useMemo(() => items.filter((item) => item.pricingMode === "quote"), [items]);
   const fixedItems = useMemo(() => items.filter((item) => item.pricingMode === "fixed"), [items]);
@@ -23,6 +23,10 @@ export function CheckoutPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (turnstile.required && !turnstile.token) {
+      setSubmission({ kind: "error", message: "Complete the security check before continuing." });
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const customer = {
       name: String(form.get("name") ?? "").trim(),
@@ -37,13 +41,14 @@ export function CheckoutPage() {
       quantity: item.quantity,
     }));
     const payload = isQuoteFlow
-      ? { customer, items: payloadItems, note: String(form.get("note") ?? "").trim() }
+      ? { customer, items: payloadItems, note: String(form.get("note") ?? "").trim(), ...(turnstile.token ? { turnstileToken: turnstile.token } : {}) }
       : {
           customer,
           items: payloadItems,
           fulfillmentMethod: "vadodara_pickup",
-          paymentMethod,
+          paymentMethod: "cash_on_pickup",
           note: String(form.get("note") ?? "").trim(),
+          ...(turnstile.token ? { turnstileToken: turnstile.token } : {}),
         };
 
     try {
@@ -60,6 +65,7 @@ export function CheckoutPage() {
       setSubmission({ kind: "success", reference: result.reference, isQuote: isQuoteFlow });
     } catch (error) {
       setSubmission({ kind: "error", message: error instanceof Error ? error.message : "Please try again." });
+      turnstile.reset();
     }
   }
 
@@ -89,6 +95,7 @@ export function CheckoutPage() {
             </Link>
           )}
           <Link className="button button-secondary" to="/shop">Back to shop</Link>
+          <Link className="button button-secondary" to="/track">Track this request</Link>
         </div>
       </section>
     );
@@ -141,13 +148,9 @@ export function CheckoutPage() {
 
               <fieldset className="checkout-card">
                 <legend>Payment</legend>
-                <label className={`choice-card ${paymentMethod === "cash_on_pickup" ? "is-selected" : ""}`}>
-                  <input type="radio" name="payment" value="cash_on_pickup" checked={paymentMethod === "cash_on_pickup"} onChange={() => setPaymentMethod("cash_on_pickup")} />
+                <label className="choice-card is-selected">
+                  <input type="radio" name="payment" value="cash_on_pickup" checked readOnly />
                   <span><strong>Cash on pickup</strong><small>Pay when your order is ready</small></span>
-                </label>
-                <label className={`choice-card ${paymentMethod === "online_pending" ? "is-selected" : ""}`}>
-                  <input type="radio" name="payment" value="online_pending" checked={paymentMethod === "online_pending"} onChange={() => setPaymentMethod("online_pending")} />
-                  <span><strong>Prepaid</strong><small>Payment instructions are shared after the owner confirms your order</small></span>
                 </label>
               </fieldset>
             </>
@@ -157,6 +160,7 @@ export function CheckoutPage() {
             <legend>{isQuoteFlow ? "Requirement details" : "Anything we should know?"}</legend>
             <label className="field"><span className="sr-only">Order note</span><textarea name="note" rows={3} maxLength={500} placeholder="Optional note for the artist" /></label>
           </fieldset>
+          <TurnstileWidget action={isQuoteFlow ? "quote" : "checkout"} onTokenChange={turnstile.setToken} resetKey={turnstile.resetKey} />
         </div>
 
         <aside className="order-summary checkout-summary">

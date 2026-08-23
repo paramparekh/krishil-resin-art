@@ -60,7 +60,7 @@ describe("CheckoutPage", () => {
     expect(JSON.parse(String(request?.body)).items[0]).toEqual({ productId: "varmala", quantity: 1 });
   });
 
-  it("allows prepaid pickup and submits the selected payment method", async () => {
+  it("submits fixed-price checkout as cash on pickup", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ reference: "KRA-123" }), {
         status: 201,
@@ -77,7 +77,6 @@ describe("CheckoutPage", () => {
     });
 
     completeCustomerDetails();
-    fireEvent.click(screen.getByRole("radio", { name: /Prepaid/ }));
     fireEvent.click(screen.getByRole("button", { name: "Place pickup order" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
@@ -85,7 +84,8 @@ describe("CheckoutPage", () => {
     expect(JSON.parse(String(request?.body))).toMatchObject({
       items: [{ productId: "bookmark", quantity: 2 }],
       fulfillmentMethod: "vadodara_pickup",
-      paymentMethod: "online_pending",
+      paymentMethod: "cash_on_pickup",
     });
+    expect(screen.queryByText("Prepaid")).not.toBeInTheDocument();
   });
 });

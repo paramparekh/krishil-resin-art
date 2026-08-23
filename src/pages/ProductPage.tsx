@@ -2,29 +2,33 @@ import { ArrowLeft, Check, ChevronRight, Clock3, Heart, MapPin, Minus, Package, 
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductCard } from "../components/layout/ProductCard";
-import { formatPrice, getProductBySlug, products } from "../data/catalog";
+import { formatPrice } from "../data/catalog";
+import { CatalogNotice, useCatalog } from "../features/catalog";
 import { useCart } from "../features/cart";
 import { NotFoundPage } from "./NotFoundPage";
 
 export function ProductPage() {
   const { slug } = useParams();
+  const { products, getProductBySlug, loading } = useCatalog();
   const product = getProductBySlug(slug);
   const [quantity, setQuantity] = useState(1);
   const [saved, setSaved] = useState(false);
   const { addItem } = useCart();
   const navigate = useNavigate();
 
+  if (!product && loading) return <section className="commerce-empty page-width"><p role="status">Loading product…</p></section>;
   if (!product) return <NotFoundPage />;
 
   const recommendations = products.filter((item) => item.category === product.category && item.id !== product.id).concat(products.filter((item) => item.category !== product.category && item.id !== product.id)).slice(0, 3);
 
   const addProduct = () => {
+    if (product.stockStatus === "out_of_stock") return;
     addItem({
       id: `catalog-${product.id}`,
       productId: product.id,
       slug: product.slug,
       name: product.name,
-      imageUrl: "/resin-art-collection.png",
+      imageUrl: product.imageUrl ?? "/resin-art-collection.png",
       imagePosition: product.imagePosition,
       unitPricePaise: (product.price ?? 0) * 100,
       pricingMode: product.price === null ? "quote" : "fixed",
@@ -35,17 +39,18 @@ export function ProductPage() {
 
   return (
     <div className="product-page page-width">
+      <CatalogNotice />
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link to="/shop"><ArrowLeft size={16} /> Shop</Link><ChevronRight size={14} /><span>{product.category}</span>
       </nav>
       <div className="product-layout">
         <div className="product-gallery">
           <div className="product-main-image image-crop" style={{ "--image-position": product.imagePosition } as React.CSSProperties}>
-            <img src="/resin-art-collection.png" alt={`${product.name}, handcrafted by Krishil Resin Art`} />
+            <img src={product.imageUrl ?? "/resin-art-collection.png"} alt={`${product.name}, handcrafted by Krishil Resin Art`} />
             {product.badge && <span className="product-badge">{product.badge}</span>}
           </div>
           <div className="product-thumbnails" aria-label="Product views">
-            {[product.imagePosition, "50% center", "20% 75%"].map((position, index) => <button type="button" className={index === 0 ? "active image-crop" : "image-crop"} key={position} aria-label={`View ${index + 1}`}><img src="/resin-art-collection.png" alt="" style={{ objectPosition: position }} /></button>)}
+            {[product.imagePosition, "50% center", "20% 75%"].map((position, index) => <button type="button" className={index === 0 ? "active image-crop" : "image-crop"} key={position} aria-label={`View ${index + 1}`}><img src={product.imageUrl ?? "/resin-art-collection.png"} alt="" style={{ objectPosition: position }} /></button>)}
           </div>
         </div>
         <div className="product-info">
@@ -56,7 +61,9 @@ export function ProductPage() {
           <p className="product-description">{product.description}</p>
 
           <div className="product-actions">
-            {product.price === null ? (
+            {product.stockStatus === "out_of_stock" ? (
+              <button className="button button-secondary button-wide" type="button" disabled>Currently unavailable</button>
+            ) : product.price === null ? (
               <button className="button button-primary button-wide" type="button" onClick={addProduct}>Request a quote <ChevronRight size={19} /></button>
             ) : (
               <>
@@ -78,7 +85,7 @@ export function ProductPage() {
       <section id="details" className="product-details-section">
         <div><span className="eyebrow">In the details</span><h2>Handmade with intention.</h2><p>Each item is poured and finished by hand. Natural flowers, pigments and metallic leaf settle a little differently in every piece, making yours genuinely one of a kind.</p></div>
         <ul>{product.details.map((detail) => <li key={detail}><span><Check size={15} /></span>{detail}</li>)}</ul>
-        <div className="care-card"><ShieldCheck size={24} /><div><strong>Carefully finished</strong><p>Every made-to-order piece is checked by the owner for quality before it is prepared for pickup.</p></div></div>
+        <div className="care-card"><ShieldCheck size={24} /><div><strong>Carefully finished</strong><p>{product.careInstructions ?? "Every made-to-order piece is checked by the owner for quality before it is prepared for pickup."}</p></div></div>
       </section>
 
       <section className="section recommendations">
