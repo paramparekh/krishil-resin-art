@@ -75,6 +75,39 @@ describe("production owner authentication", () => {
   });
 });
 
+describe("local owner authentication", () => {
+  it("allows the owner workspace only on loopback in development", async () => {
+    await expect(authenticateAdmin(new Request("http://127.0.0.1:5173/api/admin/orders", {
+      headers: { "sec-fetch-site": "same-origin" },
+    }), { ENVIRONMENT: "development" })).resolves.toEqual({
+      ok: true,
+      email: "local-owner@krishil.local",
+    });
+
+    const crossSite = await authenticateAdmin(new Request("http://127.0.0.1:5173/api/admin/orders", {
+      headers: { "sec-fetch-site": "cross-site" },
+    }), { ENVIRONMENT: "development" });
+    expect(crossSite).toMatchObject({ ok: false, status: 503 });
+  });
+
+  it("never enables the loopback bypass in production", async () => {
+    const result = await authenticateAdmin(new Request("http://localhost:5173/api/admin/orders"), {
+      ENVIRONMENT: "production",
+    });
+    expect(result).toMatchObject({ ok: false, status: 503, code: "SERVICE_NOT_CONFIGURED" });
+  });
+
+  it("keeps the development bearer token for non-loopback API clients", async () => {
+    const request = new Request("https://dev.example/api/admin/orders", {
+      headers: { authorization: "Bearer local-test-token" },
+    });
+    await expect(authenticateAdmin(request, {
+      ENVIRONMENT: "development",
+      DEV_ADMIN_TOKEN: "local-test-token",
+    })).resolves.toEqual({ ok: true, email: "development-owner@krishil.local" });
+  });
+});
+
 describe("checkout and quote validation", () => {
   const customer = { name: "Test Customer", email: "CUSTOMER@example.com", phone: "9876543210" };
   const items = [{ productId: "bookmark", quantity: 1 }];

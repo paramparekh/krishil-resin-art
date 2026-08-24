@@ -84,8 +84,20 @@ function ownerEmails(value?: string): Set<string> {
   return new Set((value ?? "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean));
 }
 
+function isLoopbackOwnerRequest(request: Request): boolean {
+  try {
+    const hostname = new URL(request.url).hostname.toLowerCase();
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(hostname)) return false;
+    const fetchSite = request.headers.get("sec-fetch-site")?.toLowerCase();
+    return fetchSite === undefined || fetchSite === "same-origin" || fetchSite === "none";
+  } catch {
+    return false;
+  }
+}
+
 export async function authenticateAdmin(request: Request, env: Env): Promise<AuthResult> {
   if (env.ENVIRONMENT === "development") {
+    if (isLoopbackOwnerRequest(request)) return { ok: true, email: "local-owner@krishil.local" };
     if (!env.DEV_ADMIN_TOKEN) return { ok: false, status: 503, code: "SERVICE_NOT_CONFIGURED", message: "Development owner access is not configured." };
     if (request.headers.get("authorization") !== `Bearer ${env.DEV_ADMIN_TOKEN}`) {
       return { ok: false, status: 401, code: "UNAUTHORIZED", message: "Owner authorization required." };
