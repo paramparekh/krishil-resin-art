@@ -1,7 +1,9 @@
 # Local development only. Copy to `.dev.vars` and never commit real values.
 ENVIRONMENT=development
 PRIVATE_BETA=true
-DEV_ADMIN_TOKEN=replace-with-a-long-local-only-token
+# Loopback browser requests are authorized automatically in development.
+# Set this only when a non-browser local API client needs owner access.
+DEV_ADMIN_TOKEN=
 
 # Production owner access is validated through Cloudflare Access.
 ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com

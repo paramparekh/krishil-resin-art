@@ -8,6 +8,8 @@
 
 Access is limited to the configured owner email list. Never share a login code or browser session. If access is lost, the Cloudflare account administrator must update the Access allow policy.
 
+For local development only, start the app with `npm run dev` and open `http://127.0.0.1:5173/owner`. The loopback workspace uses a local development identity; it does not bypass authentication on any deployed hostname.
+
 ## Manage orders
 
 - **Received** means a customer submitted a cash-on-pickup order.

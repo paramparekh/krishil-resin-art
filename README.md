@@ -22,11 +22,10 @@ Use Node.js 22 or newer and npm.
 
 ```bash
 npm install
-npx wrangler d1 migrations apply krishil-resin-art --local
 npm run dev
 ```
 
-The development URL is printed by Vite. API health is available at `/api/health`. Copy `.dev.vars.example` to `.dev.vars` for local Worker configuration; never commit real values. Local admin API requests require `ENVIRONMENT=development` and a matching `DEV_ADMIN_TOKEN` bearer header. Production owner access never uses that token.
+The development URL is printed by Vite, and `npm run dev` applies pending local D1 migrations before startup. API health is available at `/api/health`. Copy `.dev.vars.example` to `.dev.vars` for local Worker configuration; never commit real values. In development, the owner workspace is available only on `localhost`, `127.0.0.1`, or `::1`. Non-loopback development API clients require `DEV_ADMIN_TOKEN`; production owner access never uses that token and always validates Cloudflare Access.
 
 Quality gates:
 
