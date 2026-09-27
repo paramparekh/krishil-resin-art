@@ -2,24 +2,26 @@
 
 This setup intentionally fails closed until the required Cloudflare resources and secrets exist.
 
-## Provisioning status — August 23, 2026
+## Verification status — September 27, 2026
 
-- Production D1 `krishil-resin-art` is created and migrations `0001` through `0005` are applied.
-- R2 activation and the `krishil-resin-art-products` bucket are still required.
-- The whole-host Access application is still required; its allowlist needs the giver and sister email addresses.
-- Turnstile and Resend remain optional for the protected beta and required before public ordering/notifications.
+- The repository config identifies production D1 `krishil-resin-art`; the previous operator record says migrations `0001` through `0005` were applied on August 23, 2026.
+- The repository config also declares R2 bucket `krishil-resin-art-products`, a whole-host Access requirement, optional Turnstile, and optional Resend delivery.
+- These Cloudflare resources and settings were not re-verified during handoff because the local environment had no Cloudflare API token.
+- GitHub Actions shows no recorded run of the manual private-beta deployment workflow.
+
+The incoming team must verify every resource and secret below before treating the protected beta as deployed. Track completion in [Next steps](NEXT-STEPS.md).
 
 ## Required Cloudflare resources
 
-1. Authenticate Wrangler with the Cloudflare account that will own the gift.
-2. Create a D1 database named `krishil-resin-art` and record its database ID.
-3. Create an R2 Standard bucket named `krishil-resin-art-products`.
-4. Create a Zero Trust organization.
-5. Create a Cloudflare Access self-hosted application for the complete private-beta `workers.dev` hostname.
-6. Add only the giver and owner email addresses to its Allow policy.
-7. Record the Access team domain and application audience tag.
+1. Authenticate Wrangler with the Cloudflare account that owns the project.
+2. Confirm or create a D1 database named `krishil-resin-art` and record its database ID.
+3. Confirm or create an R2 Standard bucket named `krishil-resin-art-products`.
+4. Confirm or create the Cloudflare Zero Trust organization.
+5. Create a Cloudflare Access self-hosted application for the complete private-beta hostname.
+6. Add only the approved owner email addresses to its Allow policy.
+7. Record the Access team domain and application audience tag in the team’s private operations system.
 
-Before the later public launch, replace the whole-host Access application with path protection for `/owner*` and `/api/admin/*`.
+Before public launch, replace whole-host Access with path protection for `/owner*` and `/api/admin/*`.
 
 ## Worker configuration
 
@@ -46,7 +48,7 @@ Build-time variables:
 
 ## GitHub private-beta environment
 
-Create a GitHub environment named `private-beta` and configure:
+Create or verify a GitHub environment named `private-beta` with:
 
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
@@ -58,13 +60,13 @@ Require manual environment approval if the GitHub plan supports it. Run the **De
 ## First deployment
 
 1. Apply migrations to the production D1 database.
-2. Deploy the Worker and assets.
+2. Deploy the Worker and assets through the manual GitHub workflow.
 3. Protect the resulting hostname with Access before sharing it.
 4. Verify an unauthorized email cannot open the application.
-5. Place one cash-on-pickup order and one quote inquiry with test identities.
+5. Place one cash-on-pickup order and one quote inquiry with labelled test identities.
 6. Confirm both appear in the owner workspace and update their status.
-7. Export or bookmark the recovery point before deleting test records.
+7. Record a D1 recovery point before acceptance testing and reconcile test records afterward.
 
 ## Public-launch cutover
 
-Do not remove whole-site Access until real catalogue content, contact details, legal pages, Turnstile, transactional email and owner acceptance have passed. Keep owner paths protected after the storefront becomes public.
+Do not remove whole-host Access until real catalogue content, contact details, legal pages, Turnstile, transactional email, and owner acceptance have passed. Keep owner paths protected after the storefront becomes public.

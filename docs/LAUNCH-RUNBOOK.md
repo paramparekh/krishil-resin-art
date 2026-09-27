@@ -1,13 +1,13 @@
 # Protected private-beta launch runbook
 
-Target: a protected Raksha Bandhan 2026 gift release. This runbook does not authorize a public store. Keep the entire beta hostname behind Cloudflare Access until the public-launch gates below are complete.
+Target: a protected private-beta release. This runbook does not authorize a public store. Keep the entire beta hostname behind Cloudflare Access until the public-launch gates below are complete.
 
 ## 1. Provision accounts and resources
 
 - Confirm recovery access for the GitHub and Cloudflare accounts.
 - Create D1 database `krishil-resin-art` and R2 bucket `krishil-resin-art-products`.
 - Create the Cloudflare Zero Trust organization and a self-hosted Access application covering the complete beta hostname.
-- Allow exactly the giver and sister email addresses. Record the team domain and application audience.
+- Allow exactly the approved owner email addresses. Record the team domain and application audience.
 - Create the GitHub `private-beta` environment with `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_D1_DATABASE_ID` secrets.
 - Configure Worker `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `OWNER_EMAILS` as production variables/secrets through the approved Cloudflare deployment configuration. Never commit them.
 - Leave Turnstile and Resend secrets unset for the Access-protected beta unless they are intentionally configured and tested.
@@ -67,7 +67,7 @@ When Turnstile is enabled, repeat order, quote, and tracking tests with valid, m
 - Rehearse D1 Time Travel into a safe recovery target or approved maintenance window, then reconcile expected order/quote counts and history.
 - Verify Cloudflare deployment rollback using a non-data-changing release.
 - Remove or clearly identify beta test records using an approved, recoverable procedure; do not manually delete production rows ad hoc.
-- Give the sister the owner quick-start guide and confirm she can independently find an order, update it, review a quote, and pause a product.
+- Give each operating owner the quick-start guide and confirm they can independently find an order, update it, review a quote, and pause a product.
 - Tag the accepted commit only after all checks pass.
 
 ## 7. Go/no-go boundaries

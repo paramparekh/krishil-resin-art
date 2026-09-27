@@ -5,6 +5,7 @@ dist/
 !.dev.vars.example
 coverage/
 .logs/
+.openai/
 *.log
 .DS_Store
 bootstrap-tmp/
