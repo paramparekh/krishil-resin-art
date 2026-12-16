@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "krishil-resin-art",
-      "database_id": "3842a8d5-8b69-4cc1-9c3e-977f945977b9",
+      "database_id": "51b3c715-6355-4121-9885-ab045e9f064c",
       "migrations_dir": "./migrations"
     }
   ],
