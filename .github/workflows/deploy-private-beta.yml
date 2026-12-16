@@ -46,12 +46,23 @@ jobs:
 
       - name: Prepare production Wrangler config
         shell: bash
+        env:
+          ACCESS_TEAM_DOMAIN: ${{ vars.ACCESS_TEAM_DOMAIN }}
+          ACCESS_AUD: ${{ vars.ACCESS_AUD }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
         run: |
+          test -n "$ACCESS_TEAM_DOMAIN"
+          test -n "$ACCESS_AUD"
+          test -n "$OWNER_EMAILS"
           node <<'NODE'
           const fs = require('node:fs');
           const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
           config.d1_databases[0].database_id = process.env.D1_DATABASE_ID;
           config.assets.directory = './dist/client';
+          config.preview_urls = false;
+          config.vars.ACCESS_TEAM_DOMAIN = process.env.ACCESS_TEAM_DOMAIN;
+          config.vars.ACCESS_AUD = process.env.ACCESS_AUD;
+          config.vars.OWNER_EMAILS = process.env.OWNER_EMAILS;
           fs.writeFileSync('wrangler.production.json', JSON.stringify(config, null, 2));
           NODE
 
