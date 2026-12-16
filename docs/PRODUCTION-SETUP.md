@@ -53,6 +53,8 @@ Create or verify a GitHub environment named `private-beta` with:
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_D1_DATABASE_ID`
+- `OWNER_EMAILS` secret containing the comma-separated owner email addresses approved for this beta
+- `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` environment variables from the whole-host Cloudflare Access application
 - environment variable `VITE_TURNSTILE_SITE_KEY` when applicable
 
 Require manual environment approval if the GitHub plan supports it. Run the **Deploy private beta** workflow only after quality gates pass.
